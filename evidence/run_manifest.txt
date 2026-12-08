@@ -1,0 +1,37 @@
+Campus Wallet Backup & Recovery — Run Manifest (endterm pre-defense)
+====================================================================
+Student name / student ID: Kuzdenbay Aiym / 68733
+RUN_ID: CWFB-68733-RUN01
+Git repository: https://github.com/aiymfine/campus-wallet-backup
+Final commit hash: ee91f55a9f
+Endterm tag: endterm-predefense
+Host machine: Windows 11 x64, Docker Engine inside WSL2 Ubuntu-22.04
+Docker / Docker Compose version: Docker 29.10.1 (build c48360f), Compose 5.8.1
+MinIO endpoint (local run): http://localhost:9000
+S3 bucket name: campus-wallet-68733
+Test start/end time with timezone: 2026-12-08 06:02 – 06:11 (GMT+5, Asia/Qyzylorda)
+Integration test result: 6 passed in 8.04 s (raw output: evidence/endterm_pytest_raw.txt)
+Worker-recovery test result: not yet performed — planned for the final stage
+  (lease-based claiming, lease expiry re-claim and guarded completion are
+  implemented and observable in the worker code and logs)
+DB-node failure test result: not yet performed — planned for the final stage
+  (three-node cluster profile is prepared in docker-compose.yml)
+Load-test result summary: not yet performed — planned for the final stage
+  (scripts/load_transfers.py is ready)
+Known limitations: WSL2 clock drift crashes YugabyteDB's hybrid clock at the
+  default 0.5 s skew limit, so Compose sets max_clock_skew_usec=10 s (real
+  deployments should run chrony/NTP); the yb services run as root because the
+  image uses uid 10001 while Docker creates named volumes owned by root;
+  single-node endterm topology; persistent Docker volumes are not backups.
+
+Local deployment record:
+Docker Compose project name: campus-wallet-backup
+Deployment smoke-test results: /health -> {"status":"ok","run_id":"CWFB-68733-RUN01"};
+  full demo flow (upload -> verified backup with matching SHA-256 -> loss ->
+  HTTP 404 on the original -> restore -> byte-identical download; wallet
+  transfer with idempotency replay and generated receipt) — raw output:
+  evidence/endterm_demo_raw.txt
+Redeploy result: catalogue and wallet data survived the repeated automatic
+  container restarts that occurred during bring-up debugging (fresh-volume
+  reset was used only once, before any recorded evidence); the formal
+  down/up redeploy test with volume persistence is part of the final stage.
