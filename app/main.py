@@ -3,10 +3,11 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from decimal import Decimal
+from pathlib import Path
 
 import psycopg
 from botocore.exceptions import ClientError
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -33,7 +34,7 @@ MAX_FILE_BYTES = 5 * 1024 * 1024
 
 class AccountIn(BaseModel):
     owner_name: str = Field(min_length=1, max_length=60)
-    initial_balance: Decimal = Field(ge=0, le=999999)
+    initial_balance: Decimal = Field(ge=0, le=999999, decimal_places=2)
 
 class TransferIn(BaseModel):
     from_account: uuid.UUID
@@ -43,6 +44,20 @@ class TransferIn(BaseModel):
 def require_admin(x_admin_token: str | None):
     if x_admin_token != settings.admin_token:
         raise HTTPException(status_code=401, detail="Valid X-Admin-Token is required")
+
+def sanitize_filename(name):
+    """Reduce an uploaded filename to a safe base name.
+
+    The result is used in S3 object keys, the catalogue, and the
+    Content-Disposition header, so it must not contain path segments,
+    quotes, or control characters.
+    """
+    if not name:
+        return "unnamed"
+    base = Path(str(name).replace("\\", "/")).name
+    base = "".join(ch for ch in base if ord(ch) >= 32 and ch != '"')
+    base = base.strip().strip(".")
+    return base[:120] or "unnamed"
 
 def public_file(row):
     return {
@@ -71,7 +86,8 @@ def public_transfer(row, receipt=None):
 
 def get_transfer_with_receipt(transfer_id):
     with connect() as conn, conn.cursor() as cur:
-        cur.execute("SELECT * FROM transfers WHERE transfer_id=%s", (transfer_id,))
+        cur.execute("SELECT * FROM transfers WHERE transfer_id=%s AND run_id=%s",
+                    (transfer_id, settings.run_id))
         transfer = cur.fetchone()
         if not transfer:
             raise HTTPException(404, "Transfer not found")
@@ -184,6 +200,10 @@ def read_transfer(transfer_id: uuid.UUID):
 @app.get("/ledger/{transfer_id}")
 def read_ledger(transfer_id: uuid.UUID):
     with connect() as conn, conn.cursor() as cur:
+        cur.execute("SELECT 1 FROM transfers WHERE transfer_id=%s AND run_id=%s",
+                    (transfer_id, settings.run_id))
+        if not cur.fetchone():
+            raise HTTPException(404, "Transfer not found")
         cur.execute("SELECT * FROM ledger_entries WHERE transfer_id=%s "
                     "ORDER BY direction", (transfer_id,))
         rows = cur.fetchall()
@@ -193,7 +213,8 @@ def read_ledger(transfer_id: uuid.UUID):
                  "direction": r["direction"], "amount": money(r["amount"])} for r in rows]
 
 @app.post("/files", status_code=201)
-async def upload_file(owner_name: str = "student", file: UploadFile = File(...),
+async def upload_file(owner_name: str = Query("student", min_length=1, max_length=60),
+                      file: UploadFile = File(...),
                       x_admin_token: str | None = Header(default=None)):
     require_admin(x_admin_token)
     data = await file.read(MAX_FILE_BYTES + 1)
@@ -202,7 +223,8 @@ async def upload_file(owner_name: str = "student", file: UploadFile = File(...),
     if not data:
         raise HTTPException(422, "Empty files are not allowed")
     file_id = uuid.uuid4()
-    key = f"originals/{settings.run_id}/{file_id}/{file.filename}"
+    safe_name = sanitize_filename(file.filename)
+    key = f"originals/{settings.run_id}/{file_id}/{safe_name}"
     digest = put_bytes(key, data)
     try:
         with connect() as conn, conn.cursor() as cur:
@@ -210,7 +232,7 @@ async def upload_file(owner_name: str = "student", file: UploadFile = File(...),
                 "INSERT INTO files(file_id,run_id,owner_name,original_name,"
                 "file_kind,original_key,sha256,size_bytes,status) "
                 "VALUES (%s,%s,%s,%s,'UPLOAD',%s,%s,%s,'UPLOADED')",
-                (file_id, settings.run_id, owner_name, file.filename, key, digest, len(data)),
+                (file_id, settings.run_id, owner_name, safe_name, key, digest, len(data)),
             )
             cur.execute("INSERT INTO backup_jobs(job_id,file_id,status) VALUES (%s,%s,'PENDING')",
                         (uuid.uuid4(), file_id))
@@ -290,9 +312,13 @@ def restore_file(file_id: uuid.UUID, x_admin_token: str | None = Header(default=
         if row["job_status"] != "VERIFIED" or not row["backup_key"]:
             raise HTTPException(409, "A verified backup is required")
         restored_key = f"restored/{settings.run_id}/{file_id}/{row['original_name']}"
-        copy_object(row["backup_key"], restored_key)
-        restored = get_bytes(restored_key)
+        try:
+            copy_object(row["backup_key"], restored_key)
+            restored = get_bytes(restored_key)
+        except ClientError:
+            raise HTTPException(404, "The backup copy is missing from object storage")
         if hashlib.sha256(restored).hexdigest() != row["sha256"]:
+            delete_object(restored_key)
             raise HTTPException(500, "Restored checksum does not match catalogue")
         cur.execute("UPDATE files SET restored_key=%s,status='RESTORED',"
                     "updated_at=now() WHERE file_id=%s",

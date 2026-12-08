@@ -1,7 +1,7 @@
  Container campus-wallet-backup-yb1-1 Running 
  Container campus-wallet-backup-minio-1 Running 
- Container campus-wallet-backup-api-run-9cb14727fff4 Creating 
- Container campus-wallet-backup-api-run-9cb14727fff4 Created 
+ Container campus-wallet-backup-api-run-79162cae84ed Creating 
+ Container campus-wallet-backup-api-run-79162cae84ed Created 
 
 ======================================================================
 STEP 1: health check
@@ -11,7 +11,7 @@ STEP 1: health check
 ======================================================================
 STEP 2: upload a file (original copy + catalogue row + sha256)
 ======================================================================
-{'file_id': '61eff901-d3b3-4971-83aa-d63797a7b223', 'sha256': '4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153', 'status': 'UPLOADED', 'run_id': 'CWFB-68733-RUN01'}
+{'file_id': '89d309df-1ec0-456a-8c6e-6d1277cdca5c', 'sha256': '4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153', 'status': 'UPLOADED', 'run_id': 'CWFB-68733-RUN01'}
 
 ======================================================================
 STEP 3: background worker: backup + checksum verification
@@ -25,33 +25,33 @@ STEP 3: background worker: backup + checksum verification
 ======================================================================
 STEP 4: simulate data loss: delete the original object
 ======================================================================
-{'file_id': '61eff901-d3b3-4971-83aa-d63797a7b223', 'status': 'LOST', 'note': 'original object deleted; catalogue entry and verified backup are kept'}
+{'file_id': '89d309df-1ec0-456a-8c6e-6d1277cdca5c', 'status': 'LOST', 'note': 'original object deleted; catalogue entry and verified backup are kept'}
   GET original -> HTTP 404 (object is gone)
 
 ======================================================================
 STEP 5: restore from the verified backup
 ======================================================================
-{'file_id': '61eff901-d3b3-4971-83aa-d63797a7b223', 'status': 'RESTORED', 'restored_key': 'restored/CWFB-68733-RUN01/61eff901-d3b3-4971-83aa-d63797a7b223/tuition-receipt.txt', 'sha256': '4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153'}
+{'file_id': '89d309df-1ec0-456a-8c6e-6d1277cdca5c', 'status': 'RESTORED', 'restored_key': 'restored/CWFB-68733-RUN01/89d309df-1ec0-456a-8c6e-6d1277cdca5c/tuition-receipt.txt', 'sha256': '4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153'}
   restored download: 1940 bytes, checksum match: True
 
 ======================================================================
 STEP 6: wallet transfer with idempotency key
 ======================================================================
-  first POST : transfer 71b82394-a32d-4482-939c-c5158ccf15cf (RECEIPT_PENDING)
-  replay POST: transfer 71b82394-a32d-4482-939c-c5158ccf15cf (same id, money moved once)
+  first POST : transfer fbd90066-1ed1-425c-b4e7-7dd436f649a7 (RECEIPT_PENDING)
+  replay POST: transfer fbd90066-1ed1-425c-b4e7-7dd436f649a7 (same id, money moved once)
 
 ======================================================================
 STEP 7: async receipt generation by the worker
 ======================================================================
-  receipt file : receipt-71b82394-a32d-4482-939c-c5158ccf15cf.json status=UPLOADED
-  receipt sha  : 8e519f3189cbdde7324d5f7e987a5647ad4b57e27ed056f1d3613abed29d28a5
+  receipt file : receipt-fbd90066-1ed1-425c-b4e7-7dd436f649a7.json status=UPLOADED
+  receipt sha  : 254cd1ca17462118c4c1e9f1172e2531285c29c70b6592f54e2690418e2557ea
   receipt JSON (first lines):
     {
       "amount": "25.50",
-      "from_account": "df9f36e0-963a-46cc-bbee-ca39f1982db7",
+      "from_account": "84ab7ef3-4ebc-4e24-8f46-9f853c7cf871",
       "ledger": [
         {
-          "account_id": "4a30e82b-b6f3-452a-9501-1f9810e01093",
+          "account_id": "9d8b372b-7929-4e8f-9eae-13243f98666c",
           "amount": "25.50",
           "direction": "CREDIT"
         },
@@ -59,14 +59,32 @@ STEP 7: async receipt generation by the worker
 ======================================================================
 STEP 8: final balances and ledger for the transfer
 ======================================================================
+  alice-5b1c74d2                74.50  84ab7ef3-4ebc-4e24-8f46-9f853c7cf871
   alice-c500f6e4                74.50  df9f36e0-963a-46cc-bbee-ca39f1982db7
+  bob-5b1c74d2                  25.50  9d8b372b-7929-4e8f-9eae-13243f98666c
   bob-c500f6e4                  25.50  4a30e82b-b6f3-452a-9501-1f9810e01093
-  CREDIT    25.50  account 4a30e82b-b6f3-452a-9501-1f9810e01093
-  DEBIT     25.50  account df9f36e0-963a-46cc-bbee-ca39f1982db7
+  poor-56380ced-97e3-432c-9054-b6c62941df85      10.00  7c0dacb0-226b-4f95-ace7-e851260197e3
+  poor-8f869d63-0dbc-4f54-b5a2-26a3f7e685a7      10.00  da9ec9e3-39a5-4de6-8c91-30dc6a264904
+  receiver-b08b9cbd-d0ea-45d3-8b5e-f4bc04920c0e      83.00  e33c5970-eccf-4166-b691-61cb7e8fe9cc
+  receiver-f27511b7-a431-411c-a3e5-3285729d8cbb      83.00  3893e98b-0419-4399-b3dc-3158b948ccbd
+  sender-3fa20e37-6c00-46d9-87b9-a88c0b6f0ac3     967.00  bd2cfa5c-89b8-4863-bc68-b4efebbf0b7f
+  sender-8d968b95-871b-4063-90e9-5f9aa688e0bc     967.00  ccc85139-8dd4-4ca2-8d01-3d377f553341
+  CREDIT    25.50  account 9d8b372b-7929-4e8f-9eae-13243f98666c
+  DEBIT     25.50  account 84ab7ef3-4ebc-4e24-8f46-9f853c7cf871
 
 ======================================================================
 STEP 9: catalogue (all files in this run)
 ======================================================================
+  BACKED_UP         495  receipt-fbd90066-1ed1-425c-b4e7-7dd436f649a7.json
+  RESTORED         1940  tuition-receipt.txt
+  RESTORED           75  evidence.txt
+  BACKED_UP         492  receipt-5935d164-69f1-4bd3-88d4-c40490bcbe1d.json
+  BACKED_UP         492  receipt-0f3d35f1-fe54-4303-b7d8-cea28e462eac.json
+  BACKED_UP         495  receipt-1d57ee14-c292-413c-b4a3-9e94b4665b10.json
+  RESTORED           75  evidence.txt
+  BACKED_UP         492  receipt-1fbcb191-88ae-4363-a97d-37a122e2c35e.json
+  BACKED_UP         492  receipt-19df79d7-dad0-424e-b715-441c2760149c.json
+  BACKED_UP         495  receipt-c9cf57bc-51b5-424f-8c1e-492a1b7489cc.json
   BACKED_UP         495  receipt-71b82394-a32d-4482-939c-c5158ccf15cf.json
   RESTORED         1940  tuition-receipt.txt
 

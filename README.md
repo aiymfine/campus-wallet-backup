@@ -172,6 +172,18 @@ docker compose exec -e API_URL -e ADMIN_TOKEN -e SENDER_ID -e RECEIVER_ID \
 -e REQUEST_COUNT -e CONCURRENCY api python scripts/load_transfers.py
 ```
 
+## Security notes
+
+- Mutating routes require `X-Admin-Token`; read routes are open by design so
+  the lab tutorial's plain `curl` examples work. Keep the stack on your own
+  machine, or put auth in front of reads before sharing it.
+- Uploaded filenames are reduced to a safe base name before they are used in
+  S3 keys, the catalogue, and the `Content-Disposition` header.
+- The Compose ports are published for local use only: keep the machine on a
+  trusted network, or remap them to `127.0.0.1:PORT:PORT` for stricter
+  isolation.
+- No rate limiting (lab scope); uploads are capped at 5 MiB.
+
 ## Repository layout
 
 ```
