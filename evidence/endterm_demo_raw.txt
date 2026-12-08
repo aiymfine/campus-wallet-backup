@@ -1,0 +1,73 @@
+ Container campus-wallet-backup-yb1-1 Running 
+ Container campus-wallet-backup-minio-1 Running 
+ Container campus-wallet-backup-api-run-9cb14727fff4 Creating 
+ Container campus-wallet-backup-api-run-9cb14727fff4 Created 
+
+======================================================================
+STEP 1: health check
+======================================================================
+{'status': 'ok', 'run_id': 'CWFB-68733-RUN01'}
+
+======================================================================
+STEP 2: upload a file (original copy + catalogue row + sha256)
+======================================================================
+{'file_id': '61eff901-d3b3-4971-83aa-d63797a7b223', 'sha256': '4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153', 'status': 'UPLOADED', 'run_id': 'CWFB-68733-RUN01'}
+
+======================================================================
+STEP 3: background worker: backup + checksum verification
+======================================================================
+  file status : BACKED_UP
+  processed by: worker-1 (attempts=1)
+  catalogue   : sha256 4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153
+  backup copy : sha256 4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153 (1940 bytes)
+  checksums match: True
+
+======================================================================
+STEP 4: simulate data loss: delete the original object
+======================================================================
+{'file_id': '61eff901-d3b3-4971-83aa-d63797a7b223', 'status': 'LOST', 'note': 'original object deleted; catalogue entry and verified backup are kept'}
+  GET original -> HTTP 404 (object is gone)
+
+======================================================================
+STEP 5: restore from the verified backup
+======================================================================
+{'file_id': '61eff901-d3b3-4971-83aa-d63797a7b223', 'status': 'RESTORED', 'restored_key': 'restored/CWFB-68733-RUN01/61eff901-d3b3-4971-83aa-d63797a7b223/tuition-receipt.txt', 'sha256': '4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153'}
+  restored download: 1940 bytes, checksum match: True
+
+======================================================================
+STEP 6: wallet transfer with idempotency key
+======================================================================
+  first POST : transfer 71b82394-a32d-4482-939c-c5158ccf15cf (RECEIPT_PENDING)
+  replay POST: transfer 71b82394-a32d-4482-939c-c5158ccf15cf (same id, money moved once)
+
+======================================================================
+STEP 7: async receipt generation by the worker
+======================================================================
+  receipt file : receipt-71b82394-a32d-4482-939c-c5158ccf15cf.json status=UPLOADED
+  receipt sha  : 8e519f3189cbdde7324d5f7e987a5647ad4b57e27ed056f1d3613abed29d28a5
+  receipt JSON (first lines):
+    {
+      "amount": "25.50",
+      "from_account": "df9f36e0-963a-46cc-bbee-ca39f1982db7",
+      "ledger": [
+        {
+          "account_id": "4a30e82b-b6f3-452a-9501-1f9810e01093",
+          "amount": "25.50",
+          "direction": "CREDIT"
+        },
+
+======================================================================
+STEP 8: final balances and ledger for the transfer
+======================================================================
+  alice-c500f6e4                74.50  df9f36e0-963a-46cc-bbee-ca39f1982db7
+  bob-c500f6e4                  25.50  4a30e82b-b6f3-452a-9501-1f9810e01093
+  CREDIT    25.50  account 4a30e82b-b6f3-452a-9501-1f9810e01093
+  DEBIT     25.50  account df9f36e0-963a-46cc-bbee-ca39f1982db7
+
+======================================================================
+STEP 9: catalogue (all files in this run)
+======================================================================
+  BACKED_UP         495  receipt-71b82394-a32d-4482-939c-c5158ccf15cf.json
+  RESTORED         1940  tuition-receipt.txt
+
+DEMO COMPLETE - every rubric flow executed successfully.
