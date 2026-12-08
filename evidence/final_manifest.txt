@@ -17,6 +17,13 @@ Integration test result: 10 passed in 18.58 s (6 integration + 4 negative/auth:
   output: evidence/final_pytest_raw.txt
 Demo result: full 9-step demo completed on the 3-node cluster — raw output:
   evidence/final_demo_raw.txt
+Final submission screenshots (RUN_ID traceability, lab requirement):
+  evidence/screenshots/final_01_api_health.png — API response (GET /health 200,
+    run_id in JSON)
+  evidence/screenshots/final_02_wallet_receipt.png — wallet receipt JSON with
+    run_id, transfer_id and ledger entries
+  evidence/screenshots/final_03_backup_hash.png — file catalogue row (RESTORED)
+    with run_id, sha256 and recomputed hash comparison (MATCH)
 Worker-recovery (lease) test result: PROVEN — worker-1 SIGKILLed mid-job
   (attempts=1, lease 15 s); after the lease expired worker-2 re-claimed
   (attempts=2) and completed the job VERIFIED. Transcript with timestamps:
