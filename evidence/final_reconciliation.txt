@@ -1,0 +1,8 @@
+=== 1. global double-entry invariant (covers every transfer of the run) ===
+    DEBIT   217 entries  271.50
+    CREDIT  217 entries  271.50
+    malformed transfers: 0
+=== 2. closed-loop account check (initial 500.00 each) ===
+    sender:    stored 489.0  expected 489.0
+    receiver:  stored 511.0  expected 511.0
+RECONCILIATION: PASS

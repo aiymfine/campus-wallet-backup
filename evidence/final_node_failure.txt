@@ -1,0 +1,25 @@
+=== B6: one YugabyteDB node killed during an active write workload ===
+load accounts ready (sender f7485b87-34f1-468e-a49d-14f814f550aa)
+=== start background load: 60 transfers, concurrency 5 ===
+04:27:01 UTC  SIGKILL yb2 (node crash simulation) mid-load
+--- load result with yb2 killed mid-run ---
+{'requests': 60, 'concurrency': 5, 'seconds': 49.38, 'requests_per_second': 1.21, 'median_ms': 2626.56, 'p95_ms': 18357.38, 'errors': 0}
+=== membership with yb2 down ===
+ host | port 
+------+------
+ yb2  | 5433
+ yb3  | 5433
+ yb1  | 5433
+(3 rows)
+
+=== single transfer still works with 2/3 nodes (RF3 majority kept) ===
+/service/scripts/final_failure_probe.py:17: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  return datetime.datetime.utcnow().strftime("%H:%M:%S.%f")[:-3]
+04:27:53.847  probe status=201 body={"transfer_id":"94084edb-8339-4287-a89a-314f5f8ca108","run_id":"CWFB-68733-RUN02","idempotency_key":"40386855-1fa0-4ec6-a162-d0944925d768","from_account":"f7485b87-34f1-468e-a49d-14f814f550aa","to_acc
+=== restart yb2 and wait for it to rejoin ===
+04:27:58 UTC  yb2 back in yb_servers (3 nodes)
+=== post-recovery health + probe ===
+HEALTH={"status":"ok","run_id":"CWFB-68733-RUN02"}
+/service/scripts/final_failure_probe.py:17: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  return datetime.datetime.utcnow().strftime("%H:%M:%S.%f")[:-3]
+04:28:02.898  probe status=201 body={"transfer_id":"f6d34823-69fa-43ad-a682-7ba9a5fd9551","run_id":"CWFB-68733-RUN02","idempotency_key":"11f09c0c-9ab1-41d2-a4be-e7b8a5c9531b","from_account":"f7485b87-34f1-468e-a49d-14f814f550aa","to_acc

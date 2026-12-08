@@ -1,0 +1,80 @@
+ Container campus-wallet-backup-yb1-1 Running 
+ Container campus-wallet-backup-minio-1 Running 
+ Container campus-wallet-backup-api-run-c712f7a4eaa0 Creating 
+ Container campus-wallet-backup-api-run-c712f7a4eaa0 Created 
+
+======================================================================
+STEP 1: health check
+======================================================================
+{'status': 'ok', 'run_id': 'CWFB-68733-RUN02'}
+
+======================================================================
+STEP 2: upload a file (original copy + catalogue row + sha256)
+======================================================================
+{'file_id': 'a1e7a0c2-1c0a-4fa4-a64c-cb4dacbb7b71', 'sha256': '4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153', 'status': 'UPLOADED', 'run_id': 'CWFB-68733-RUN02'}
+
+======================================================================
+STEP 3: background worker: backup + checksum verification
+======================================================================
+  file status : BACKED_UP
+  processed by: worker-2 (attempts=1)
+  catalogue   : sha256 4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153
+  backup copy : sha256 4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153 (1940 bytes)
+  checksums match: True
+
+======================================================================
+STEP 4: simulate data loss: delete the original object
+======================================================================
+{'file_id': 'a1e7a0c2-1c0a-4fa4-a64c-cb4dacbb7b71', 'status': 'LOST', 'note': 'original object deleted; catalogue entry and verified backup are kept'}
+  GET original -> HTTP 404 (object is gone)
+
+======================================================================
+STEP 5: restore from the verified backup
+======================================================================
+{'file_id': 'a1e7a0c2-1c0a-4fa4-a64c-cb4dacbb7b71', 'status': 'RESTORED', 'restored_key': 'restored/CWFB-68733-RUN02/a1e7a0c2-1c0a-4fa4-a64c-cb4dacbb7b71/tuition-receipt.txt', 'sha256': '4812a9ee66dfec509c0c675e5b4ffbe97e416333973f9c5f1937998f4e428153'}
+  restored download: 1940 bytes, checksum match: True
+
+======================================================================
+STEP 6: wallet transfer with idempotency key
+======================================================================
+  first POST : transfer b49bcecb-a3ce-4808-800e-f369ca13ed4d (RECEIPT_PENDING)
+  replay POST: transfer b49bcecb-a3ce-4808-800e-f369ca13ed4d (same id, money moved once)
+
+======================================================================
+STEP 7: async receipt generation by the worker
+======================================================================
+  receipt file : receipt-b49bcecb-a3ce-4808-800e-f369ca13ed4d.json status=UPLOADED
+  receipt sha  : 428bfbe86e6d7feb9f6e6bf1de3a3749b2efa2d907a8db3bce166e34fb99d684
+  receipt JSON (first lines):
+    {
+      "amount": "25.50",
+      "from_account": "51bb3bc8-15e3-47ad-b7f3-7676bd75952b",
+      "ledger": [
+        {
+          "account_id": "668e6eb0-19dd-4f3c-923e-f34c60b9bd66",
+          "amount": "25.50",
+          "direction": "CREDIT"
+        },
+
+======================================================================
+STEP 8: final balances and ledger for the transfer
+======================================================================
+  alice-9c445fca                74.50  51bb3bc8-15e3-47ad-b7f3-7676bd75952b
+  bob-9c445fca                  25.50  668e6eb0-19dd-4f3c-923e-f34c60b9bd66
+  poor-ae1859f7-192a-439f-88a3-2f0f89fd5a9c      10.00  066be712-92e2-4f8a-a030-964e32f3dd4a
+  receiver-99203feb-1239-4454-a8cc-c3f7f7e3d941      83.00  1e320363-001e-4617-bb0a-4727ed4ada60
+  sender-50c60c23-47b6-4ff1-b399-0fede2b27104     967.00  ee6d732a-8d83-4418-bebf-abad6f5f238a
+  CREDIT    25.50  account 668e6eb0-19dd-4f3c-923e-f34c60b9bd66
+  DEBIT     25.50  account 51bb3bc8-15e3-47ad-b7f3-7676bd75952b
+
+======================================================================
+STEP 9: catalogue (all files in this run)
+======================================================================
+  BACKED_UP         495  receipt-b49bcecb-a3ce-4808-800e-f369ca13ed4d.json
+  RESTORED         1940  tuition-receipt.txt
+  RESTORED           75  evidence.txt
+  BACKED_UP         492  receipt-5959eb19-1acc-4c1c-b8e4-ba2c15bab05f.json
+  BACKED_UP         492  receipt-045e0191-9465-42c1-8b64-de38c92c54c1.json
+  BACKED_UP         495  receipt-7d330eb8-c9bb-46d7-83a0-9b7bc58731b8.json
+
+DEMO COMPLETE - every rubric flow executed successfully.

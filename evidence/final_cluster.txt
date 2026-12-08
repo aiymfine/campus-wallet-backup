@@ -1,0 +1,12 @@
+=== cluster membership (yb_servers) ===
+ host | port | num_connections | node_type | cloud  |   region    | zone  | public_ip |               uuid               |            universe_uuid             
+------+------+-----------------+-----------+--------+-------------+-------+-----------+----------------------------------+--------------------------------------
+ yb2  | 5433 |               0 | primary   | cloud1 | datacenter1 | rack1 | yb2       | 4546f94145da4f3cae591e397211de3e | b891c2b3-d00d-4e20-acce-93edd73e9875
+ yb3  | 5433 |               0 | primary   | cloud1 | datacenter1 | rack1 | yb3       | 6715e01dc76c43ccafddc6a5e9e8bb78 | b891c2b3-d00d-4e20-acce-93edd73e9875
+ yb1  | 5433 |               0 | primary   | cloud1 | datacenter1 | rack1 | yb1       | 8cbe222a723a480c9fa3546d253c567c | b891c2b3-d00d-4e20-acce-93edd73e9875
+(3 rows)
+
+
+=== tablet servers via master UI (leader counts) ===
+404 page not found
+

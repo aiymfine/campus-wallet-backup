@@ -100,3 +100,24 @@ def test_upload_backup_loss_and_restore():
     downloaded = client.get(f"/files/{file_id}/download/restored")
     assert downloaded.content == content
     assert hashlib.sha256(downloaded.content).hexdigest() == response.json()["sha256"]
+
+
+def test_admin_token_required():
+    response = client.post("/accounts", json={"owner_name": "no-token-probe", "initial_balance": "10"})
+    assert response.status_code == 401
+
+
+def test_oversize_upload_rejected():
+    big = b"x" * (5 * 1024 * 1024 + 1)
+    response = client.post("/files?owner_name=pytest", files={"file": ("big.bin", big)}, headers=HEADERS)
+    assert response.status_code == 413
+
+
+def test_empty_upload_rejected():
+    response = client.post("/files?owner_name=pytest", files={"file": ("empty.txt", b"")}, headers=HEADERS)
+    assert response.status_code == 422
+
+
+def test_unknown_file_404():
+    response = client.get(f"/files/{uuid.uuid4()}")
+    assert response.status_code == 404

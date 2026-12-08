@@ -1,0 +1,28 @@
+=== A7: full stack down/up WITHOUT volume reset — data must survive ===
+--- state BEFORE down ---
+ files | transfers | accounts 
+-------+-----------+----------
+   228 |       224 |       11
+(1 row)
+
+ direction | count |  sum   
+-----------+-------+--------
+ DEBIT     |   224 | 282.50
+ CREDIT    |   224 | 282.50
+(2 rows)
+
+--- docker compose --profile cluster kill + down (volumes preserved, NOT -v) ---
+--- staged bring-up on persistent volumes ---
+HEALTH={"status":"ok","run_id":"CWFB-68733-RUN02"}
+--- state AFTER up (must match BEFORE) ---
+ files | transfers | accounts 
+-------+-----------+----------
+   228 |       224 |       11
+(1 row)
+
+ direction | count |  sum   
+-----------+-------+--------
+ DEBIT     |   224 | 282.50
+ CREDIT    |   224 | 282.50
+(2 rows)
+

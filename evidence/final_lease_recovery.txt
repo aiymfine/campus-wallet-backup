@@ -1,0 +1,20 @@
+=== A6 lease-recovery experiment (WORKER_DELAY_SECONDS=10, LEASE_SECONDS=15) ===
+WORKER_DELAY_SECONDS=10
+LEASE_SECONDS=15
+WORKER_DELAY_SECONDS=10
+LEASE_SECONDS=15
+=== stop worker-2 so worker-1 deterministically claims the job ===
+=== start watcher (background) — it uploads the probe file ===
+=== hard-kill worker-1 mid-processing (SIGKILL = worker crash; docker stop would be ignored: python is PID 1) ===
+04:20:33 UTC  SIGKILL backup-worker-1 mid-job
+=== start worker-2 (can only re-claim after the 15 s lease expires) ===
+=== watcher transcript (backup_jobs transitions) ===
+04:20:28.035  uploaded file 572eb38c-b0e0-44af-81b8-49cee208229a
+04:20:28.212  status=PENDING  worker=None  attempts=0  lease_until=None
+04:20:29.217  status=RUNNING  worker=worker-1  attempts=1  lease_until=2026-12-08 04:20:43.026261+00:00
+04:20:45.816  status=RUNNING  worker=worker-2  attempts=2  lease_until=2026-12-08 04:20:59.878948+00:00
+04:20:55.877  status=VERIFIED  worker=worker-2  attempts=2  lease_until=None
+04:20:55.877  LEASE_RECOVERY_PROVEN final attempts=2
+watcher exit code: 0
+=== worker logs around the experiment ===
+backup-worker-2-1  | 2026-12-08 04:20:55,678 INFO backup verified file=572eb38c-b0e0-44af-81b8-49cee208229a attempts=2

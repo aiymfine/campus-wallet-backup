@@ -1,0 +1,22 @@
+=== B9 load tests: 50 transfers per level, 1.00 each, 3-node RF3 cluster ===
+SENDER_ID=98436b24-7717-4c31-987a-ae235a42c2d2
+RECEIVER_ID=73178b3d-ff0a-4a6f-a8ed-f096e7bbd07c
+SENDER_INITIAL=999999.00
+RECEIVER_INITIAL=0.00
+
+--- concurrency level: 1 client(s) ---
+{'requests': 50, 'concurrency': 1, 'seconds': 60.61, 'requests_per_second': 0.82, 'median_ms': 1179.62, 'p95_ms': 1752.03, 'errors': 0}
+
+--- concurrency level: 5 client(s) ---
+{'requests': 50, 'concurrency': 5, 'seconds': 30.79, 'requests_per_second': 1.62, 'median_ms': 2862.16, 'p95_ms': 5033.14, 'errors': 0}
+
+--- concurrency level: 10 client(s) ---
+{'requests': 50, 'concurrency': 10, 'seconds': 29.68, 'requests_per_second': 1.68, 'median_ms': 4086.01, 'p95_ms': 12641.81, 'errors': 0}
+
+=== ledger totals after load tests (double-entry conservation) ===
+ direction | count |  sum   
+-----------+-------+--------
+ DEBIT     |   154 | 208.50
+ CREDIT    |   154 | 208.50
+(2 rows)
+

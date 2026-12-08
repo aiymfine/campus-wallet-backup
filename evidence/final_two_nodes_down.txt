@@ -1,0 +1,41 @@
+=== A5: two nodes down — RF3 majority lost, writes must fail honestly ===
+--- committed totals BEFORE the failure ---
+ direction | count |  sum   
+-----------+-------+--------
+ DEBIT     |   216 | 270.50
+ CREDIT    |   216 | 270.50
+(2 rows)
+
+ transfers 
+-----------
+       216
+(1 row)
+
+04:29:56 UTC  yb2+yb3 SIGKILLed — 1 of 3 nodes left, RF3 majority lost
+--- write probe during majority loss (expect timeout/error, NOT fake success) ---
+  return datetime.datetime.utcnow().strftime("%H:%M:%S.%f")[:-3]
+04:30:13.604  probe FAILED: ReadTimeout: timed out
+--- API health during majority loss ---
+
+--- yb_servers() via the surviving node (stale membership is expected: eviction needs a master quorum) ---
+ysqlsh: error: connection to server at "yb1" (172.18.0.2), port 5433 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+--- restart both nodes and wait for the cluster to reform ---
+04:30:38 UTC  3 nodes back in yb_servers
+--- post-recovery health ---
+HEALTH={"status":"ok","run_id":"CWFB-68733-RUN02"}
+--- committed totals AFTER recovery (must match BEFORE; no phantom writes) ---
+ direction | count |  sum   
+-----------+-------+--------
+ DEBIT     |   216 | 270.50
+ CREDIT    |   216 | 270.50
+(2 rows)
+
+ transfers 
+-----------
+       216
+(1 row)
+
+--- post-recovery write probe ---
+  return datetime.datetime.utcnow().strftime("%H:%M:%S.%f")[:-3]
+04:30:44.242  probe status=201 body={"transfer_id":"2a7f4189-65dd-47cc-aba4-90666b6e27a1","run_id":"CWFB-68733-RUN02","idempotency_key":"66230743-b86e-4fcf-b4d6-07fe8c46aef0","from_account":"f7485b87-34f1-468e-a49d-14f814f550aa","to_acc
