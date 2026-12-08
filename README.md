@@ -82,7 +82,7 @@ docker compose run --rm -e API_URL=http://api:8000 api python scripts/demo_flow.
 Set the multi-host connection string in `.env`:
 
 ```text
-DATABASE_URL=postgresql://yugabyte:<password>@yb1:5433,yb2:5433,yb3:5433/yugabyte?target_session_attrs=any
+DATABASE_URL=postgresql://yugabyte:yugabyte@yb1:5433,yb2:5433,yb3:5433/yugabyte?target_session_attrs=any
 ```
 
 ```bash
@@ -179,15 +179,21 @@ docker compose exec -e API_URL -e ADMIN_TOKEN -e SENDER_ID -e RECEIVER_ID \
   machine, or put auth in front of reads before sharing it.
 - Uploaded filenames are reduced to a safe base name before they are used in
   S3 keys, the catalogue, and the `Content-Disposition` header.
-- The Compose ports are published for local use only: keep the machine on a
-  trusted network, or remap them to `127.0.0.1:PORT:PORT` for stricter
-  isolation.
+- All Compose ports are published on `127.0.0.1` (loopback) only, so nothing
+  is reachable from other machines. On Windows/WSL, run `curl` and the demo
+  commands from inside the WSL shell.
+- `DATABASE_URL` and `ADMIN_TOKEN` have no defaults: the app refuses to
+  start without them, and Compose fails fast with a clear error.
 - No rate limiting (lab scope); uploads are capped at 5 MiB.
 
 ## Repository layout
 
 ```
 app/                 FastAPI service and worker (config, db, storage, schema)
+docker-compose.yml   the local stack (single node; `--profile cluster` adds more)
+Dockerfile           image for the api and the backup workers
+requirements.txt     Python dependencies installed into that image
+.env.example         required environment variables (copy to .env)
 scripts/demo_flow.py             one-command end-to-end demo
 scripts/simulate_loss.py          delete one original object (loss exercise)
 scripts/load_transfers.py         concurrent transfer workload + latency stats

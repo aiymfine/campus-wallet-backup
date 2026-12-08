@@ -6,4 +6,4 @@ tests/test_integration.py::test_upload_backup_loss_and_restore
     datetime_now = datetime.datetime.utcnow()
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-6 passed, 2 warnings in 8.38s
+6 passed, 2 warnings in 7.42s

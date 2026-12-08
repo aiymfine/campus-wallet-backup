@@ -3,14 +3,17 @@ Campus Wallet Backup & Recovery — Run Manifest (endterm pre-defense)
 Student name / student ID: Kuzdenbay Aiym / 68733
 RUN_ID: CWFB-68733-RUN01
 Git repository: https://github.com/aiymfine/campus-wallet-backup
-Final commit hash: ee91f55a9f
+Final commit hash: ee91f55a9f (system) + d356a68 (manifest) + 52ce35d
+  (post-audit code hardening) + the loopback/env hardening commit that
+  carries this manifest update; the endterm-predefense tag points at the
+  newest commit
 Endterm tag: endterm-predefense
 Host machine: Windows 11 x64, Docker Engine inside WSL2 Ubuntu-22.04
 Docker / Docker Compose version: Docker 29.10.1 (build c48360f), Compose 5.8.1
 MinIO endpoint (local run): http://localhost:9000
 S3 bucket name: campus-wallet-68733
 Test start/end time with timezone: 2026-12-08 06:02 – 06:11 (GMT+5, Asia/Qyzylorda)
-Integration test result: 6 passed in 8.04 s (raw output: evidence/endterm_pytest_raw.txt)
+Integration test result: 6 passed in 8.04 s (raw output: evidence/endterm_pytest_raw.txt); re-run after post-audit hardening: 6 passed in 7.42 s
 Worker-recovery test result: not yet performed — planned for the final stage
   (lease-based claiming, lease expiry re-claim and guarded completion are
   implemented and observable in the worker code and logs)
@@ -23,6 +26,27 @@ Known limitations: WSL2 clock drift crashes YugabyteDB's hybrid clock at the
   deployments should run chrony/NTP); the yb services run as root because the
   image uses uid 10001 while Docker creates named volumes owned by root;
   single-node endterm topology; persistent Docker volumes are not backups.
+
+Post-audit hardening (2026-12-08, GMT+5):
+An independent code and security audit (isolated reviewer, read-only checks)
+gave a PASS verdict for the endterm scope with zero secret leakage. Its
+actionable findings were fixed immediately afterwards:
+  - uploaded filenames sanitized (S3 keys, catalogue, download header)
+  - transfer/receipt/ledger reads scoped by RUN_ID
+  - restore: missing backup object -> HTTP 404 (was 500); failed-checksum
+    restored object is cleaned up
+  - owner_name length validated (1-60); initial_balance decimal_places=2
+  - scripts/simulate_loss.py refuses to delete non-original keys
+  - all Compose ports published on 127.0.0.1 only (no wildcard binds)
+  - DATABASE_URL / ADMIN_TOKEN are required (no weak fallback defaults)
+Re-verified on the hardened stack: 6/6 integration tests, the full 9-step
+demo flow, a filename-sanitization probe (a traversal/quote filename is
+stored as a flat safe name), and loopback-only port bindings (ss -tln).
+Documented, deliberately unchanged: read routes stay unauthenticated to
+follow the lab's curl tutorial (local stack; mutating routes need the
+admin token); yb services run as root (image uid vs volume ownership);
+the receipts-first worker loop can delay file backups under sustained load
+(fair-claim rotation is a final-project improvement).
 
 Local deployment record:
 Docker Compose project name: campus-wallet-backup
