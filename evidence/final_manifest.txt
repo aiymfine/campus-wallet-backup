@@ -3,7 +3,8 @@ Campus Wallet Backup & Recovery — Final Run Manifest (final project, 100 pts)
 Student name / student ID: Kuzdenbay Aiym / 68733
 RUN_ID: CWFB-68733-RUN02
 Git repository: https://github.com/aiymfine/campus-wallet-backup
-Final tag: final-v1 (points at the newest commit)
+Final tags: final-v1 (code + evidence, commit 3b53b24) and final-release
+  (the full final submission — code, evidence and the redesigned 12-slide deck)
 Host machine: Windows 11 x64, Docker Engine inside WSL2 Ubuntu-22.04
 Docker / Docker Compose version: Docker 29.10.1 (build c48360f), Compose 5.8.1
 Topology: YugabyteDB 2026.1.3.2-b1 x3 (yb1/yb2/yb3, RF3) + MinIO + FastAPI api
